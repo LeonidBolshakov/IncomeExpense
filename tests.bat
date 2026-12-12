@@ -1,0 +1,1 @@
+python -m pytest --cov=src --cov-branch --cov-report=term-missing

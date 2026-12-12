@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>660</width>
+    <height>680</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>660</width>
+    <height>680</height>
+   </size>
+  </property>
+  <property name="font">
+   <font>
+    <family>Segoe UI</family>
+    <pointsize>10</pointsize>
+   </font>
+  </property>
+  <property name="windowTitle">
+   <string>Фильтрация отчёта — Галактика</string>
+  </property>
+  <property name="styleSheet">
+   <string>QMainWindow, QWidget#centralwidget {
+    background-color: #f3f6fb;
+}
+QLabel {
+    color: #23324a;
+    background: transparent;
+}
+QLabel#sectionLabel {
+    color: #245bd6;
+    font-size: 10pt;
+    font-weight: 600;
+}
+QLabel#titleLabel {
+    color: #15243b;
+    font-size: 23pt;
+    font-weight: 600;
+}
+QLabel#textEdit {
+    color: #526179;
+    font-size: 11pt;
+}
+QFrame#reportCard, QFrame#sourceCard {
+    background-color: #ffffff;
+    border: 1px solid #dfe6f0;
+    border-radius: 12px;
+}
+QLabel#reportTitle, QLabel#inputTitle {
+    color: #23324a;
+    font-size: 11pt;
+    font-weight: 600;
+}
+QLabel#reportPath, QLabel#label {
+    color: #526179;
+}
+QPushButton {
+    color: #253b5c;
+    background-color: #ffffff;
+    border: 1px solid #c5d1e2;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 600;
+}
+QPushButton:hover { background-color: #eff5ff; border-color: #92ace0; }
+QPushButton:pressed { background-color: #e2ecfc; }
+QPushButton:focus { border: 2px solid #245bd6; }
+QPushButton:disabled { color: #8591a5; background-color: #edf1f7; border-color: #dce3ee; }
+QPushButton#pushButton_2 { color: #ffffff; background-color: #245bd6; border-color: #245bd6; }
+QPushButton#pushButton_2:hover { background-color: #1d4fc0; border-color: #1d4fc0; }
+QPushButton#pushButton_2:pressed { background-color: #173f99; border-color: #173f99; }
+QPushButton#pushButton_2:focus { border: 2px solid #102f78; }
+QPushButton#pushButton_2:disabled { color: #f8fafc; background-color: #9cafd3; border-color: #9cafd3; }
+QCheckBox { color: #33445d; spacing: 9px; padding: 5px 0; }
+QCheckBox:hover { color: #245bd6; }
+QCheckBox:disabled { color: #8591a5; }
+QFrame#resultCard { background-color: #eaf1fc; border: 1px solid #d4e1f5; border-radius: 10px; }
+QLabel#resultTitle { color: #245bd6; font-size: 9pt; font-weight: 600; }
+QLabel#label_2 { color: #334b6e; }
+QLabel#copyrightLabel { color: #6b7890; font-size: 9pt; }
+QStatusBar { background-color: #f3f6fb; color: #526179; }
+QStatusBar::item { border: none; }
+QToolTip { color: #23324a; background-color: #ffffff; border: 1px solid #c5d1e2; padding: 6px; }
+QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border-radius: 5px; padding: 5px 8px; }
+QLabel#input_path { color: #526179; }</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="verticalLayout_2">
+    <property name="spacing">
+     <number>16</number>
+    </property>
+    <property name="leftMargin">
+     <number>24</number>
+    </property>
+    <property name="topMargin">
+     <number>24</number>
+    </property>
+    <property name="rightMargin">
+     <number>24</number>
+    </property>
+    <property name="bottomMargin">
+     <number>24</number>
+    </property>
+    <item>
+     <layout class="QVBoxLayout" name="headerLayout">
+      <property name="spacing">
+       <number>7</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="sectionLabel">
+        <property name="text">
+         <string>ГАЛАКТИКА · НДФЛ · АО &quot;Международный аэропорт Иркутск&quot;</string>
+        </property>
+        <property name="textFormat">
+         <enum>Qt::TextFormat::PlainText</enum>
+        </property>
+        <property name="wordWrap">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="titleLabel">
+        <property name="text">
+         <string>Фильтрация отчёта</string>
+        </property>
+        <property name="textFormat">
+         <enum>Qt::TextFormat::PlainText</enum>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="textEdit">
+        <property name="text">
+         <string>В отчёте остаётся только информация об исправлениях системы.</string>
+        </property>
+        <property name="textFormat">
+         <enum>Qt::TextFormat::PlainText</enum>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QFrame" name="reportCard">
+      <layout class="QVBoxLayout" name="reportLayout">
+       <property name="spacing">
+        <number>6</number>
+       </property>
+       <property name="leftMargin">
+        <number>16</number>
+       </property>
+       <property name="topMargin">
+        <number>16</number>
+       </property>
+       <property name="rightMargin">
+        <number>16</number>
+       </property>
+       <property name="bottomMargin">
+        <number>16</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="reportTitle">
+         <property name="text">
+          <string>Отчёт о соответствии дохода и налога</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::TextFormat::PlainText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="reportPath">
+         <property name="text">
+          <string>Заработная плата → Настройка → Сервисные функции →
+Налог на доходы физических лиц</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::TextFormat::PlainText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QFrame" name="sourceCard">
+      <layout class="QVBoxLayout" name="verticalLayout">
+       <property name="spacing">
+        <number>10</number>
+       </property>
+       <property name="leftMargin">
+        <number>18</number>
+       </property>
+       <property name="topMargin">
+        <number>18</number>
+       </property>
+       <property name="rightMargin">
+        <number>18</number>
+       </property>
+       <property name="bottomMargin">
+        <number>18</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="inputTitle">
+         <property name="text">
+          <string>Файл отчёта</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::TextFormat::PlainText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QFormLayout" name="fileNamesLayout">
+         <item row="0" column="0">
+          <widget class="QLabel" name="view_input_file_name_label">
+           <property name="text">
+            <string>Имя файла отчёта</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QLineEdit" name="view_input_file_name">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="readOnly">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="view_output_file_name_label">
+           <property name="text">
+            <string>Имя файла результирующего отчёта</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QLineEdit" name="view_output_file_name">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="readOnly">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="checkBoxFull">
+         <property name="toolTip">
+          <string>Включить подробные строки отчёта с исправлениями.</string>
+         </property>
+         <property name="text">
+          <string>Расширенный вывод</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QPushButton" name="pushButtonSelectFolder">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>168</width>
+             <height>44</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Выбрать исходный файл отчёта</string>
+           </property>
+           <property name="text">
+            <string>Выбрать файл отчёта</string>
+           </property>
+           <property name="default">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButtonStart">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>184</width>
+             <height>44</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Отфильтровать исходный отчёт</string>
+           </property>
+           <property name="text">
+            <string>Обработать отчёт</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButtonView">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>80</width>
+             <height>44</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Просмотр</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButtonExit">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>80</width>
+             <height>44</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Выход</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="inputPathLayout">
+         <property name="spacing">
+          <number>8</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="view_input_path_label">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="text">
+            <string>Путь к файлу отчёта:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="view_input_path">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>24</height>
+            </size>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="textFormat">
+            <enum>Qt::TextFormat::PlainText</enum>
+           </property>
+           <property name="wordWrap">
+            <bool>true</bool>
+           </property>
+           <property name="textInteractionFlags">
+            <set>Qt::TextInteractionFlag::TextSelectableByKeyboard|Qt::TextInteractionFlag::TextSelectableByMouse</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QFrame" name="resultCard">
+      <layout class="QVBoxLayout" name="resultLayout">
+       <property name="spacing">
+        <number>5</number>
+       </property>
+       <property name="leftMargin">
+        <number>16</number>
+       </property>
+       <property name="topMargin">
+        <number>16</number>
+       </property>
+       <property name="rightMargin">
+        <number>16</number>
+       </property>
+       <property name="bottomMargin">
+        <number>16</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="resultTitle">
+         <property name="text">
+          <string>ПУТЬ К РЕЗУЛЬТАТУ ИЛИ ОШИБКА</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::TextFormat::PlainText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="view_output_path">
+         <property name="accessibleName">
+          <string>Путь к результирующему файлу</string>
+         </property>
+         <property name="text">
+          <string>После обработки здесь появится путь к результирующему файлу или сообщение об ошибке</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::TextFormat::PlainText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="textInteractionFlags">
+          <set>Qt::TextInteractionFlag::TextSelectableByKeyboard|Qt::TextInteractionFlag::TextSelectableByMouse</set>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <spacer name="verticalSpacer">
+      <property name="orientation">
+       <enum>Qt::Orientation::Vertical</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>16</width>
+        <height>12</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+    <item>
+     <widget class="QLabel" name="copyrightLabel">
+      <property name="text">
+       <string>© Л.А. Большаков, 2026</string>
+      </property>
+      <property name="textFormat">
+       <enum>Qt::TextFormat::PlainText</enum>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+      </property>
+      <property name="wordWrap">
+       <bool>false</bool>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <tabstops>
+  <tabstop>pushButtonSelectFolder</tabstop>
+  <tabstop>checkBoxFull</tabstop>
+  <tabstop>pushButtonStart</tabstop>
+  <tabstop>pushButtonView</tabstop>
+  <tabstop>pushButtonExit</tabstop>
+  <tabstop>view_input_path</tabstop>
+  <tabstop>view_output_path</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>

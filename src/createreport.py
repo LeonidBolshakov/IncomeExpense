@@ -1,11 +1,10 @@
 from enum import Enum, auto
 from typing import TextIO
+from pathlib import Path
 
 ENCODING = "cp866"
-INPUT_FILE = r"C:\A\conudn.out"
-OUTPUT_FILE = r"C:\A\conudn.txt"
-COLUMN_SEPARATOR = "│"
 
+COLUMN_SEPARATOR = "│"
 START_HEAD_SEPARATOR = (
     "┌─────────┬──────────┬──────────────────────────────────────────────────────────────────────────────────────────"
     "────────────────────────┐"
@@ -31,9 +30,13 @@ class ModeResult(Enum):
 
 class CreateReport:
 
-    def __init__(self, mode: ModeResult):
+    def __init__(
+        self, mode: ModeResult, input_file_path: Path, output_file_path: Path
+    ) -> None:
 
-        self.mode = mode
+        self.mode: ModeResult = mode
+        self.input_file_path: Path = input_file_path
+        self.output_file_path: Path = output_file_path
 
         self.input_file: TextIO | None = None
         self.output_file: TextIO | None = None
@@ -43,29 +46,35 @@ class CreateReport:
         self.tail: list[str] = []
         self.errors_body: list[str] = []
 
-    def run(self):
+    def run(self) -> str | None:
 
-        with (
-            open(INPUT_FILE, encoding=ENCODING) as input_file,
-            open(OUTPUT_FILE, "wt", encoding=ENCODING) as output_file,
-        ):
+        try:
+            with (
+                open(self.input_file_path, encoding=ENCODING) as input_file,
+                open(self.output_file_path, "wt", encoding=ENCODING) as output_file,
+            ):
 
-            self.input_file = input_file
-            self.output_file = output_file
+                self.input_file = input_file
+                self.output_file = output_file
+                if self.mode == ModeResult.EmployeeOnly:
+                    self.output_file.write(START_HEAD_SEPARATOR + "\n")
+                    self.output_file.write(START_PERSONAL_INFORMATION + "\n")
+                    separator = (
+                        START_HEAD_SEPARATOR.replace("┌", "├")
+                        .replace("┐", "┤")
+                        .replace("┬", "┼")
+                    )
+                    self.output_file.write(separator + "\n")
+                while self.read_report():
+                    if not self.check_body(COLUMN_SEPARATOR):
+                        self.write_report()
 
-            if self.mode == ModeResult.EmployeeOnly:
-                self.output_file.write(START_HEAD_SEPARATOR + "\n")
-                self.output_file.write(START_PERSONAL_INFORMATION + "\n")
-                separator = (
-                    START_HEAD_SEPARATOR.replace("┌", "├")
-                    .replace("┐", "┤")
-                    .replace("┬", "┼")
-                )
-                self.output_file.write(separator + "\n")
+                return None
+        except OSError as e:
+            return f"Ошибка работы с файлом:\n{e}"
 
-            while self.read_report():
-                if not self.check_body(COLUMN_SEPARATOR):
-                    self.write_report()
+        except UnicodeError as e:
+            return f"Ошибка кодировки:\n{e}"
 
     def read_report(self) -> bool:
         self.head = self.read_head()
@@ -155,8 +164,3 @@ class CreateReport:
             line = ""
 
         return [line]
-
-
-if __name__ == "__main__":
-    create_report = CreateReport(mode=ModeResult.EmployeeOnly)
-    create_report.run()
