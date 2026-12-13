@@ -208,3 +208,200 @@ def test_initial_full_mode(qtbot, monkeypatch):
     widget = MainWindow()
     qtbot.addWidget(widget)
     assert widget.mode == ModeResult.Full
+
+
+@pytest.mark.parametrize("file_selected", [False, True])
+@pytest.mark.parametrize("spaces", ["", "  "])
+@pytest.mark.parametrize("name", [INPUT_FILE_NAME, INPUT_FILE_NAME.upper()])
+def test_reject_input_file_name(
+    window, monkeypatch, tmp_path, file_selected, spaces, name
+):
+    edit_name(window, "result.txt")
+    if file_selected:
+        source = tmp_path / INPUT_FILE_NAME
+        source.touch()
+        select_file(window, monkeypatch, source)
+
+    previous_path = window.output_file_path
+    edit_name(window, f"{spaces}{name}{spaces}")
+
+    assert window.output_file_name == "result.txt"
+    assert window.view_output_file_name.text() == "result.txt"
+    assert window.output_file_path == previous_path
+    assert window.view_output_path.text() == (
+        "Имена результирующего файла и файла отчёта не могут быть одинаковыми"
+    )
+    assert "red" in window.view_output_path.styleSheet()
+
+
+def test_rename_strips_whitespace(window, monkeypatch, tmp_path):
+    source = tmp_path / INPUT_FILE_NAME
+    source.touch()
+    select_file(window, monkeypatch, source)
+
+    edit_name(window, "  result.txt  ")
+
+    assert window.output_file_name == "result.txt"
+    assert window.output_file_path == tmp_path / "result.txt"
+
+
+def test_show_error_and_clear(window):
+    window.show_error("Тестовая ошибка")
+    assert window.view_output_path.text() == "Тестовая ошибка"
+    assert "red" in window.view_output_path.styleSheet()
+
+    window.show_error(None)
+    assert window.view_output_path.text() == ""
+    assert "black" in window.view_output_path.styleSheet()
+
+
+def test_select_file_clears_error(window, monkeypatch, tmp_path):
+    window.pushButtonStart.click()
+    assert "Не выбран" in window.view_output_path.text()
+    assert "red" in window.view_output_path.styleSheet()
+
+    source = tmp_path / INPUT_FILE_NAME
+    source.touch()
+    select_file(window, monkeypatch, source)
+
+    assert window.view_output_path.text() == ""
+    assert "black" in window.view_output_path.styleSheet()
+
+
+def test_start_success_after_error(window, monkeypatch, tmp_path):
+    source = tmp_path / INPUT_FILE_NAME
+    source.touch()
+    select_file(window, monkeypatch, source)
+
+    edit_name(window, INPUT_FILE_NAME)
+    assert "red" in window.view_output_path.styleSheet()
+    assert window.output_file_path == tmp_path / OUTPUT_FILE_NAME
+
+    window.pushButtonStart.click()
+
+    assert window.output_file_path.is_file()
+    assert window.view_output_path.text() == str(window.output_file_path)
+    assert "black" in window.view_output_path.styleSheet()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        ".",
+        "..",
+        r"..\result.txt",
+        "../result.txt",
+        r"C:\result.txt",
+        "C:/result.txt",
+        "result:backup.txt",
+        "result*.txt",
+        "result?.txt",
+        'result".txt',
+        "result<.txt",
+        "result>.txt",
+        "result|.txt",
+        "result\x00.txt",
+        "result\x1f.txt",
+        "result.txt.",
+        "result.txt ",
+        "   ",
+        "CON",
+        "PRN.txt",
+        "aux.txt",
+        "NUL.txt",
+        "COM1.txt",
+        "LPT9.txt",
+    ],
+)
+def test_is_invalid_file_name(name):
+    assert MainWindow.is_invalid_file_name(name) is True
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "result.txt",
+        "result",
+        "result.2026.txt",
+        "Отчёт за год.txt",
+        ".report.txt",
+        "COM10.txt",
+    ],
+)
+def test_is_valid_file_name(name):
+    assert MainWindow.is_invalid_file_name(name) is False
+
+
+@pytest.mark.parametrize("file_selected", [False, True])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "   ",
+        ".",
+        "..",
+        r"..\result.txt",
+        "../result.txt",
+        "result?.txt",
+        "NUL.txt",
+        "result.txt.",
+    ],
+)
+def test_reject_invalid_output_file_name(
+    window, monkeypatch, tmp_path, file_selected, name
+):
+    edit_name(window, "previous.txt")
+    if file_selected:
+        source = tmp_path / INPUT_FILE_NAME
+        source.touch()
+        select_file(window, monkeypatch, source)
+
+    previous_path = window.output_file_path
+    edit_name(window, name)
+
+    assert window.output_file_name == "previous.txt"
+    assert window.output_file_path == previous_path
+    assert window.view_output_path.text() == (
+        "Недопустимое имя файла результирующего отчёта"
+    )
+    assert "red" in window.view_output_path.styleSheet()
+
+
+@pytest.mark.parametrize("file_selected", [False, True])
+def test_valid_output_file_name_clears_error(
+    window, monkeypatch, tmp_path, file_selected
+):
+    if file_selected:
+        source = tmp_path / INPUT_FILE_NAME
+        source.touch()
+        select_file(window, monkeypatch, source)
+
+    edit_name(window, "result?.txt")
+    assert "red" in window.view_output_path.styleSheet()
+
+    edit_name(window, "result.2026.txt")
+
+    assert window.output_file_name == "result.2026.txt"
+    assert window.view_output_file_name.text() == "result.2026.txt"
+    assert window.output_file_path == (
+        tmp_path / "result.2026.txt" if file_selected else None
+    )
+    assert window.view_output_path.text() == ""
+    assert "black" in window.view_output_path.styleSheet()
+
+
+def test_start_with_renamed_output(window, monkeypatch, tmp_path):
+    source = tmp_path / INPUT_FILE_NAME
+    source.touch()
+    select_file(window, monkeypatch, source)
+    edit_name(window, "result.2026.txt")
+
+    window.pushButtonStart.click()
+
+    output = tmp_path / "result.2026.txt"
+    assert window.output_file_path == output
+    assert output.is_file()
+    assert not (tmp_path / OUTPUT_FILE_NAME).exists()
+    assert window.view_output_path.text() == str(output)
+    assert "black" in window.view_output_path.styleSheet()

@@ -1,4 +1,5 @@
 import sys
+import os
 from pathlib import Path
 
 from PyQt6 import QtCore, uic
@@ -96,34 +97,65 @@ class MainWindow(QMainWindow):
             self.output_file_path = self.input_file_path.parent / self.output_file_name
 
             self.view_input_path.setText(str(self.input_file_path))
+            self.show_error(None)
 
     def on_cliced_start(self):
 
-        good_output_text = ""
         if self.input_file_path is not None and self.output_file_path is not None:
             create_report = CreateReport(
                 self.mode, self.input_file_path, self.output_file_path
             )
             error_str = create_report.run()
 
-            good_output_text = str(self.output_file_path)
-            label_text = good_output_text if error_str is None else error_str
+            if error_str is not None:
+                self.show_error(error_str)
+            else:
+                self.show_error(None)
+                self.view_output_path.setText(str(self.output_file_path))
         else:
-            label_text = "Не выбран Файл отчёта"
+            self.show_error("Не выбран Файл отчёта")
 
-        if label_text == good_output_text:
-            self.view_output_path.setStyleSheet("color: black;")
-        else:
-            self.view_output_path.setStyleSheet("color: red;")
+    def on_edited_output_file_name(self) -> None:
 
-        self.view_output_path.setText(label_text)
+        input_file_name = self.view_input_file_name.text().strip()
+        output_file_name = self.view_output_file_name.text().strip()
 
-    def on_edited_output_file_name(self):
+        if self.is_invalid_file_name(output_file_name):
+            self.show_error("Недопустимое имя файла результирующего отчёта")
+            self.view_output_file_name.setText(self.output_file_name)
+            return
 
-        self.output_file_name = self.view_output_file_name.text()
+        if input_file_name.casefold() == output_file_name.casefold():
+            self.show_error(
+                "Имена результирующего файла и файла отчёта не могут быть одинаковыми"
+            )
+            self.view_output_file_name.setText(self.output_file_name)
+            return
+
+        self.show_error(None)
+        self.output_file_name = output_file_name
 
         if self.output_file_path is not None:
             self.output_file_path = self.output_file_path.parent / self.output_file_name
+
+    def show_error(self, text_error: str | None) -> None:
+
+        if text_error is None:
+            self.view_output_path.setStyleSheet("color: black;")
+            self.view_output_path.setText("")
+        else:
+            self.view_output_path.setStyleSheet("color: red;")
+            self.view_output_path.setText(text_error)
+
+    @staticmethod
+    def is_invalid_file_name(name: str) -> bool:
+        return (
+            not name
+            or name in (".", "..")
+            or "\\" in name
+            or "/" in name
+            or os.path.isreserved(name)
+        )
 
     def show_report(self) -> None:
         output_file = self.output_file_path
