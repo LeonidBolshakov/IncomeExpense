@@ -1,11 +1,10 @@
-
 import pytest
 
 pytest.importorskip("PyQt6")
 
-from PyQt6.QtWidgets import QDialog, QFileDialog, QPlainTextEdit
+from PyQt6.QtWidgets import QApplication, QDialog, QFileDialog, QPlainTextEdit
 
-from createreport import ModeResult
+from createreport import OutputMode
 from main_windows import INPUT_FILE_NAME, OUTPUT_FILE_NAME, MainWindow
 
 
@@ -17,7 +16,9 @@ def window(qtbot):
 
 
 def select_file(window, monkeypatch, path):
-    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(path), ""))
+    monkeypatch.setattr(
+        QFileDialog, "getOpenFileName", lambda *a, **kw: (str(path), "")
+    )
     window.pushButtonSelectFolder.click()
 
 
@@ -27,15 +28,15 @@ def test_initial_fields(window):
     assert window.input_file_path is None
     assert window.output_file_path is None
     assert window.mode == (
-        ModeResult.Full if window.checkBoxFull.isChecked() else ModeResult.EmployeeOnly
+        OutputMode.FULL if window.checkBoxFull.isChecked() else OutputMode.EMPLOYEE_ONLY
     )
 
 
 def test_toggle_mode(window):
     window.checkBoxFull.setChecked(True)
-    assert window.mode == ModeResult.Full
+    assert window.mode == OutputMode.FULL
     window.checkBoxFull.setChecked(False)
-    assert window.mode == ModeResult.EmployeeOnly
+    assert window.mode == OutputMode.EMPLOYEE_ONLY
 
 
 def test_select_file(window, monkeypatch, tmp_path):
@@ -86,20 +87,31 @@ def test_start_without_file(window):
 
 
 def test_start_success(window, monkeypatch, tmp_path):
+    beeps = []
+    monkeypatch.setattr(QApplication, "beep", lambda: beeps.append(True))
     source = tmp_path / INPUT_FILE_NAME
     source.touch()
     select_file(window, monkeypatch, source)
     window.pushButtonStart.click()
     assert window.output_file_path.is_file()
-    assert window.view_output_path.text() == str(window.output_file_path)
-    assert "black" in window.view_output_path.styleSheet()
+    assert window.view_output_path.text() == (
+        f"✓ Результирующий файл успешно сформирован\n{window.output_file_path}\n"
+        "Обработано сотрудников: 0\n"
+        "Сотрудников с изменениями: 0"
+    )
+    assert "color: #16803c" in window.view_output_path.styleSheet()
+    assert "font-weight: bold" in window.view_output_path.styleSheet()
+    assert beeps == [True]
 
 
 def test_start_missing_source(window, monkeypatch, tmp_path):
+    beeps = []
+    monkeypatch.setattr(QApplication, "beep", lambda: beeps.append(True))
     select_file(window, monkeypatch, tmp_path / INPUT_FILE_NAME)
     window.pushButtonStart.click()
-    assert "Ошибка работы с файлом:" in window.view_output_path.text()
+    assert "Ошибка при работе с файлом:" in window.view_output_path.text()
     assert "red" in window.view_output_path.styleSheet()
+    assert beeps == []
 
 
 def test_preview_cp866(window, monkeypatch, tmp_path):
@@ -144,7 +156,13 @@ def test_preview_without_available_file(window, monkeypatch, tmp_path, missing_f
 
     monkeypatch.setattr(QDialog, "exec", inspect_dialog)
     window.pushButtonView.click()
-    assert captured == [""]
+    assert len(captured) == 1
+
+    if missing_file:
+        assert "Ошибка" in captured[0]
+        assert "файла" in captured[0]
+    else:
+        assert captured == [""]
 
 
 def test_exception_hook(capsys):
@@ -177,6 +195,7 @@ def test_entry_point(qapp, monkeypatch):
     monkeypatch.setattr(sys, "excepthook", sys.excepthook)
     try:
         with monkeypatch.context() as patch:
+
             class ReusedApplication:
                 translate = staticmethod(QApplication.translate)
 
@@ -207,7 +226,7 @@ def test_initial_full_mode(qtbot, monkeypatch):
     monkeypatch.setattr(uic, "loadUi", load_checked)
     widget = MainWindow()
     qtbot.addWidget(widget)
-    assert widget.mode == ModeResult.Full
+    assert widget.mode == OutputMode.FULL
 
 
 @pytest.mark.parametrize("file_selected", [False, True])
@@ -229,7 +248,7 @@ def test_reject_input_file_name(
     assert window.view_output_file_name.text() == "result.txt"
     assert window.output_file_path == previous_path
     assert window.view_output_path.text() == (
-        "Имена результирующего файла и файла отчёта не могут быть одинаковыми"
+        "Ошибка в имени результирующего файла. Это имя не может быть равно имени файла отчёта"
     )
     assert "red" in window.view_output_path.styleSheet()
 
@@ -280,8 +299,13 @@ def test_start_success_after_error(window, monkeypatch, tmp_path):
     window.pushButtonStart.click()
 
     assert window.output_file_path.is_file()
-    assert window.view_output_path.text() == str(window.output_file_path)
-    assert "black" in window.view_output_path.styleSheet()
+    assert window.view_output_path.text() == (
+        f"✓ Результирующий файл успешно сформирован\n{window.output_file_path}\n"
+        "Обработано сотрудников: 0\n"
+        "Сотрудников с изменениями: 0"
+    )
+    assert "color: #16803c" in window.view_output_path.styleSheet()
+    assert "font-weight: bold" in window.view_output_path.styleSheet()
 
 
 @pytest.mark.parametrize(
@@ -403,5 +427,10 @@ def test_start_with_renamed_output(window, monkeypatch, tmp_path):
     assert window.output_file_path == output
     assert output.is_file()
     assert not (tmp_path / OUTPUT_FILE_NAME).exists()
-    assert window.view_output_path.text() == str(output)
-    assert "black" in window.view_output_path.styleSheet()
+    assert window.view_output_path.text() == (
+        f"✓ Результирующий файл успешно сформирован\n{output}\n"
+        "Обработано сотрудников: 0\n"
+        "Сотрудников с изменениями: 0"
+    )
+    assert "color: #16803c" in window.view_output_path.styleSheet()
+    assert "font-weight: bold" in window.view_output_path.styleSheet()

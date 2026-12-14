@@ -5,14 +5,15 @@ import pytest
 from createreport import (
     COLUMN_SEPARATOR,
     ENCODING,
-    START_HEAD_SEPARATOR,
-    START_PERSONAL_INFORMATION,
-    STOP_BODY_SEPARATOR,
-    STOP_HEAD_SEPARATOR,
+    MAX_SECTION_ROWS,
+    HEADER_START_SEPARATOR,
+    EMPLOYEE_INFO_HEADER,
+    BODY_END_SEPARATOR,
+    HEADER_END_SEPARATOR,
     CreateReport,
-    ModeResult,
+    OutputMode,
+    ReportError,
 )
-
 
 PERSON_1 = "│Отдел 1│001│Иванов И.И.│\n"
 PERSON_2 = "│Отдел 2│002│Петров П.П.│\n"
@@ -24,15 +25,18 @@ ERROR_2 = "│Март│300│310│\n"
 
 def header(person):
     return (
-        START_HEAD_SEPARATOR + "\n"
-        + START_PERSONAL_INFORMATION + "\n"
+        HEADER_START_SEPARATOR
+        + "\n"
+        + EMPLOYEE_INFO_HEADER
+        + "\n"
         + person
-        + STOP_HEAD_SEPARATOR + "\n"
+        + HEADER_END_SEPARATOR
+        + "\n"
     )
 
 
 def block(person, *rows):
-    return header(person) + "".join(rows) + STOP_BODY_SEPARATOR + "\n"
+    return header(person) + "".join(rows) + BODY_END_SEPARATOR + "\n"
 
 
 @pytest.fixture
@@ -42,53 +46,56 @@ def paths(tmp_path):
 
 @pytest.fixture
 def report(paths):
-    return CreateReport(ModeResult.Full, *paths)
+    return CreateReport(OutputMode.FULL, *paths)
 
 
 def employee_header():
-    separator = START_HEAD_SEPARATOR.translate(str.maketrans("┌┐┬", "├┤┼"))
-    return "\n".join((START_HEAD_SEPARATOR, START_PERSONAL_INFORMATION, separator)) + "\n"
+    separator = HEADER_START_SEPARATOR.translate(str.maketrans("┌┐┬", "├┤┼"))
+    return "\n".join((HEADER_START_SEPARATOR, EMPLOYEE_INFO_HEADER, separator)) + "\n"
 
 
 @pytest.mark.parametrize(
-    "rows, expected_ok, errors",
+    "rows, expected_differences, errors",
     [
-        ([MATCH], True, []),
-        ([ERROR], False, [ERROR]),
-        ([MATCH, ERROR, ERROR_2], False, [ERROR, ERROR_2]),
-        ([], True, []),
-        (["│Январь│ 100 │100│\n"], True, []),
+        ([MATCH], False, []),
+        ([ERROR], True, [ERROR]),
+        ([MATCH, ERROR, ERROR_2], True, [ERROR, ERROR_2]),
+        ([], False, []),
+        (["│Январь│ 100 │100│\n"], False, []),
     ],
 )
-def test_check_body(report, rows, expected_ok, errors):
+def test_has_differences(report, rows, expected_differences, errors):
     report.body = rows
-    assert report.check_body(COLUMN_SEPARATOR) is expected_ok
-    assert report.errors_body == errors
+    assert report.has_differences(COLUMN_SEPARATOR) is expected_differences
+    assert report.correction_rows == errors
 
 
-def test_check_body_clears_previous_errors(report):
+def test_has_differences_clears_previous_errors(report):
     report.body = [ERROR]
-    report.check_body(COLUMN_SEPARATOR)
+    report.has_differences(COLUMN_SEPARATOR)
     report.body = [MATCH]
-    assert report.check_body(COLUMN_SEPARATOR) is True
-    assert report.errors_body == []
+    assert report.has_differences(COLUMN_SEPARATOR) is False
+    assert report.correction_rows == []
 
 
 def test_read_report_and_eof(report):
-    report.input_file = StringIO("Служебная строка\n" + block(PERSON_1, MATCH, ERROR))
+    input_file = StringIO("Служебная строка\n" + block(PERSON_1, MATCH, ERROR))
+    report.input_lines = enumerate(input_file, start=1)
     assert report.read_report() is True
-    assert report.head == header(PERSON_1).splitlines(keepends=True)
+    assert report.header == header(PERSON_1).splitlines(keepends=True)
     assert report.body == [MATCH, ERROR]
-    assert report.tail == [STOP_BODY_SEPARATOR + "\n"]
+    assert report.tail == [BODY_END_SEPARATOR + "\n"]
+    assert report.line_number == 8
     assert report.read_report() is False
+    assert report.line_number == 8
 
 
-def test_get_person_info(report):
-    report.head = header(PERSON_1).splitlines(keepends=True)
-    assert report.get_person_info(START_PERSONAL_INFORMATION) == [PERSON_1]
+def test_get_employee_info(report):
+    report.header = header(PERSON_1).splitlines(keepends=True)
+    assert report.get_employee_info(EMPLOYEE_INFO_HEADER) == [PERSON_1]
 
 
-@pytest.mark.parametrize("mode", list(ModeResult))
+@pytest.mark.parametrize("mode", list(OutputMode))
 def test_run_filters_multiple_employees(paths, mode):
     source, output = paths
     original = (
@@ -98,97 +105,216 @@ def test_run_filters_multiple_employees(paths, mode):
         + block(PERSON_3, ERROR)
     )
     source.write_text(original, encoding=ENCODING)
-    assert CreateReport(mode, source, output).run() is None
+    report = CreateReport(mode, source, output)
+    assert report.run() is None
+    assert report.total_employees == 3
+    assert report.total_employees_with_changes == 2
     expected = (
         block(PERSON_1, ERROR, ERROR_2) + block(PERSON_3, ERROR)
-        if mode == ModeResult.Full
+        if mode == OutputMode.FULL
         else employee_header() + PERSON_1 + PERSON_3
     )
     assert output.read_text(encoding="cp866") == expected
     assert source.read_text(encoding=ENCODING) == original
 
 
-@pytest.mark.parametrize("mode", list(ModeResult))
+@pytest.mark.parametrize("mode", list(OutputMode))
 def test_run_without_discrepancies(paths, mode):
     source, output = paths
     source.write_text(block(PERSON_1, MATCH), encoding=ENCODING)
-    assert CreateReport(mode, source, output).run() is None
+    report = CreateReport(mode, source, output)
+    assert report.run() is None
+    assert report.total_employees == 1
+    assert report.total_employees_with_changes == 0
     assert output.read_text(encoding=ENCODING) == (
-        "" if mode == ModeResult.Full else employee_header()
+        "" if mode == OutputMode.FULL else employee_header()
     )
 
 
-@pytest.mark.parametrize("mode", list(ModeResult))
+@pytest.mark.parametrize("mode", list(OutputMode))
 def test_empty_input(paths, mode):
     source, output = paths
     source.touch()
-    assert CreateReport(mode, source, output).run() is None
+    report = CreateReport(mode, source, output)
+    assert report.run() is None
+    assert report.total_employees == 0
+    assert report.total_employees_with_changes == 0
     assert output.read_text(encoding=ENCODING) == (
-        "" if mode == ModeResult.Full else employee_header()
+        "" if mode == OutputMode.FULL else employee_header()
     )
 
 
 def test_missing_input(paths):
     source, output = paths
-    result = CreateReport(ModeResult.Full, source, output).run()
-    assert result is not None
-    assert result.startswith("Ошибка работы с файлом:")
+    with pytest.raises(ReportError, match="Ошибка при работе с файлом:"):
+        CreateReport(OutputMode.FULL, source, output).run()
     assert not output.exists()
 
 
 def test_missing_output_directory(paths):
     source, output = paths
     source.touch()
-    result = CreateReport(ModeResult.Full, source, output.parent / "missing" / output.name).run()
-    assert result is not None
-    assert result.startswith("Ошибка работы с файлом:")
+    with pytest.raises(ReportError, match="Ошибка при работе с файлом:"):
+        CreateReport(
+            OutputMode.FULL, source, output.parent / "missing" / output.name
+        ).run()
 
 
 def test_overwrites_existing_output(paths):
     source, output = paths
     source.write_text(block(PERSON_1, ERROR), encoding=ENCODING)
     output.write_text("старый отчёт", encoding=ENCODING)
-    assert CreateReport(ModeResult.Full, source, output).run() is None
+    assert CreateReport(OutputMode.FULL, source, output).run() is None
     assert output.read_text(encoding=ENCODING) == block(PERSON_1, ERROR)
 
 
-def test_read_party_without_open_file(report):
-    assert report.read_party(STOP_HEAD_SEPARATOR) == [""]
+def test_read_until_separator_without_open_file(report):
+    assert report.read_until_separator(HEADER_END_SEPARATOR) == [""]
 
 
-def test_skip_party_without_open_file(report):
-    assert report.skip_party(START_HEAD_SEPARATOR) == [""]
+def test_skip_to_separator_without_open_file(report):
+    with pytest.raises(ReportError, match="не создан итератор входного файла"):
+        report.skip_to_separator(HEADER_START_SEPARATOR)
 
 
-def test_check_body_malformed_row(report):
+def test_has_differences_malformed_row(report):
     report.body = ["Некорректная строка\n"]
-    assert report.check_body(COLUMN_SEPARATOR) is False
-    assert report.errors_body == []
+    with pytest.raises(ReportError, match="Нарушена структура исходного отчёта"):
+        report.has_differences(COLUMN_SEPARATOR)
+    assert report.correction_rows == []
 
 
 def test_write_without_open_output(report):
-    report.head = ["Заголовок\n"]
+    report.header = ["Заголовок\n"]
     assert report.output_file is None
-    assert report.write_report() is None
+    with pytest.raises(ReportError, match="write_employee_section"):
+        report.write_employee_section()
 
 
 def test_person_info_missing(report):
-    report.head = ["Заголовок\n"]
-    assert report.get_person_info(START_PERSONAL_INFORMATION) == [""]
+    report.header = ["Заголовок\n"]
+    with pytest.raises(
+        ReportError, match="Не найден заголовок персональных данных сотрудника"
+    ):
+        report.get_employee_info(EMPLOYEE_INFO_HEADER)
 
 
 def test_encoding_error(paths, monkeypatch):
     # CP866 decodes all byte values; force an incompatible output character.
     source, output = paths
     source.write_text(block(PERSON_1, ERROR), encoding=ENCODING)
-    report = CreateReport(ModeResult.Full, source, output)
-    original_write = report.write_report
+    report = CreateReport(OutputMode.FULL, source, output)
+    original_write = report.write_employee_section
 
     def write_invalid_character():
-        report.errors_body.append("🙂")
+        report.correction_rows.append("🙂")
         original_write()
 
-    monkeypatch.setattr(report, "write_report", write_invalid_character)
-    result = report.run()
-    assert result is not None
-    assert result.startswith("Ошибка кодировки:")
+    monkeypatch.setattr(report, "write_employee_section", write_invalid_character)
+    with pytest.raises(ReportError, match="Ошибка кодировки файла:"):
+        report.run()
+
+
+@pytest.mark.parametrize("method", ["skip_to_separator", "read_until_separator"])
+def test_missing_separator(report, method):
+    input_file = StringIO("Строка без разделителя\n")
+    report.input_lines = enumerate(input_file, start=1)
+    with pytest.raises(ReportError, match="Не найден обязательный разделитель") as exc:
+        getattr(report, method)(HEADER_END_SEPARATOR)
+    assert report.line_number == 1
+    assert "строку 1." in str(exc.value)
+    assert "Обработка отчёта прекращена." in str(exc.value)
+
+
+@pytest.mark.parametrize("method", ["skip_to_separator", "read_until_separator"])
+@pytest.mark.parametrize("line_number", [MAX_SECTION_ROWS, MAX_SECTION_ROWS + 1])
+def test_separator_line_limit(report, method, line_number):
+    input_file = StringIO("Строка\n" * (line_number - 1) + HEADER_END_SEPARATOR + "\n")
+    report.input_lines = enumerate(input_file, start=1)
+    if line_number == MAX_SECTION_ROWS:
+        assert getattr(report, method)(HEADER_END_SEPARATOR)[-1] == (
+            HEADER_END_SEPARATOR + "\n"
+        )
+    else:
+        with pytest.raises(
+            ReportError,
+            match=f"В пределах допустимых {MAX_SECTION_ROWS} строк не найден разделитель",
+        ) as exc:
+            getattr(report, method)(HEADER_END_SEPARATOR)
+        assert f"строку {line_number}." in str(exc.value)
+    assert report.line_number == line_number
+
+
+def test_person_info_missing_after_separator(report):
+    report.header = [EMPLOYEE_INFO_HEADER + "\n"]
+    with pytest.raises(ReportError, match="отсутствует строка с данными сотрудника"):
+        report.get_employee_info(EMPLOYEE_INFO_HEADER)
+
+
+def test_employee_header_without_open_output(report):
+    with pytest.raises(ReportError, match="write_employee_only_head"):
+        report.write_employee_only_head()
+
+
+@pytest.mark.parametrize("mode", list(OutputMode))
+def test_same_input_and_output(paths, mode):
+    source, _ = paths
+    original = block(PERSON_1, ERROR)
+    source.write_text(original, encoding=ENCODING)
+
+    with pytest.raises(
+        ReportError, match="Имена исходного и результирующего файлов должны различаться"
+    ):
+        CreateReport(mode, source, source).run()
+
+    assert source.read_text(encoding=ENCODING) == original
+
+
+def test_line_number_across_sections(report):
+    input_file = StringIO(
+        "Служебная строка\n" + block(PERSON_1, MATCH) + block(PERSON_2, ERROR)
+    )
+    report.input_lines = enumerate(input_file, start=1)
+
+    assert report.skip_to_separator(HEADER_START_SEPARATOR) == [
+        HEADER_START_SEPARATOR + "\n"
+    ]
+    assert report.line_number == 2
+    assert (
+        report.read_until_separator(HEADER_END_SEPARATOR)[-1]
+        == HEADER_END_SEPARATOR + "\n"
+    )
+    assert report.line_number == 5
+    assert report.read_body_and_tail() == ([MATCH], [BODY_END_SEPARATOR + "\n"])
+    assert report.line_number == 7
+
+    assert report.read_report() is True
+    assert report.body == [ERROR]
+    assert report.line_number == 13
+    assert report.read_report() is False
+    assert report.line_number == 13
+
+
+def test_run_resets_line_number(paths):
+    source, output = paths
+    report = CreateReport(OutputMode.FULL, source, output)
+
+    source.write_text(
+        block(PERSON_1, MATCH) + block(PERSON_2, ERROR), encoding=ENCODING
+    )
+    report.run()
+    assert report.line_number == 12
+    assert report.total_employees == 2
+    assert report.total_employees_with_changes == 1
+
+    source.write_text(block(PERSON_3, ERROR), encoding=ENCODING)
+    report.run()
+    assert report.line_number == 6
+    assert report.total_employees == 1
+    assert report.total_employees_with_changes == 1
+
+    source.write_text("", encoding=ENCODING)
+    report.run()
+    assert report.line_number == 0
+    assert report.total_employees == 0
+    assert report.total_employees_with_changes == 0
