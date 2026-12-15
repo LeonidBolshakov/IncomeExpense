@@ -115,10 +115,16 @@ def test_start_missing_source(window, monkeypatch, tmp_path):
 
 
 def test_preview_cp866(window, monkeypatch, tmp_path):
+    source = tmp_path / INPUT_FILE_NAME
+    source.touch()
+    select_file(window, monkeypatch, source)
+    assert not window.pushButtonView.isEnabled()
+    window.pushButtonStart.click()
+    assert window.pushButtonView.isEnabled()
+
     output = tmp_path / OUTPUT_FILE_NAME
     sample = "┌────┐\n│Иван│\n└────┘"
     output.write_text(sample, encoding="cp866")
-    window.output_file_path = output
     captured = []
 
     def inspect_dialog(dialog):
@@ -145,7 +151,15 @@ def test_exit(window):
 @pytest.mark.parametrize("missing_file", [False, True])
 def test_preview_without_available_file(window, monkeypatch, tmp_path, missing_file):
     if missing_file:
-        window.output_file_path = tmp_path / "missing.txt"
+        source = tmp_path / INPUT_FILE_NAME
+        source.touch()
+        select_file(window, monkeypatch, source)
+        window.pushButtonStart.click()
+        assert window.pushButtonView.isEnabled()
+        output = tmp_path / OUTPUT_FILE_NAME
+        output.unlink()
+    else:
+        assert not window.pushButtonView.isEnabled()
     captured = []
 
     def inspect_dialog(dialog):
@@ -155,13 +169,15 @@ def test_preview_without_available_file(window, monkeypatch, tmp_path, missing_f
         return 0
 
     monkeypatch.setattr(QDialog, "exec", inspect_dialog)
-    window.pushButtonView.click()
-    assert len(captured) == 1
 
     if missing_file:
-        assert "Ошибка" in captured[0]
-        assert "файла" in captured[0]
+        window.pushButtonView.click()
+        assert captured == ["***** Ошибка чтения сформированного файла *****"]
     else:
+        window.pushButtonView.click()
+        assert captured == []
+        # Check the defensive branch directly: the disabled button cannot invoke it.
+        window.show_report()
         assert captured == [""]
 
 

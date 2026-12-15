@@ -1,6 +1,7 @@
 import sys
 import os
 from pathlib import Path
+import traceback
 
 from PyQt6 import QtCore, uic
 from PyQt6.QtGui import QFont
@@ -18,8 +19,6 @@ from PyQt6.QtWidgets import (
 )
 
 from createreport import CreateReport, OutputMode, ReportError
-
-import traceback
 
 
 def exception_hook(exc_type, exc_value, exc_traceback):
@@ -103,6 +102,7 @@ class MainWindow(QMainWindow):
 
     def on_clicked_start(self) -> None:
 
+        self.pushButtonView.setEnabled(False)
         self.view_output_path.setText("")
 
         if self.input_file_path is None or self.output_file_path is None:

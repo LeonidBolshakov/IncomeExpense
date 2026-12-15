@@ -73,23 +73,17 @@ QPushButton:hover { background-color: #eff5ff; border-color: #92ace0; }
 QPushButton:pressed { background-color: #e2ecfc; }
 QPushButton:focus { border: 2px solid #245bd6; }
 QPushButton:disabled { color: #8591a5; background-color: #edf1f7; border-color: #dce3ee; }
-QPushButton#pushButton_2 { color: #ffffff; background-color: #245bd6; border-color: #245bd6; }
-QPushButton#pushButton_2:hover { background-color: #1d4fc0; border-color: #1d4fc0; }
-QPushButton#pushButton_2:pressed { background-color: #173f99; border-color: #173f99; }
-QPushButton#pushButton_2:focus { border: 2px solid #102f78; }
-QPushButton#pushButton_2:disabled { color: #f8fafc; background-color: #9cafd3; border-color: #9cafd3; }
 QCheckBox { color: #33445d; spacing: 9px; padding: 5px 0; }
 QCheckBox:hover { color: #245bd6; }
 QCheckBox:disabled { color: #8591a5; }
 QFrame#resultCard { background-color: #eaf1fc; border: 1px solid #d4e1f5; border-radius: 10px; }
 QLabel#resultTitle { color: #245bd6; font-size: 9pt; font-weight: 600; }
-QLabel#label_2 { color: #334b6e; }
 QLabel#copyrightLabel { color: #6b7890; font-size: 9pt; }
 QStatusBar { background-color: #f3f6fb; color: #526179; }
 QStatusBar::item { border: none; }
 QToolTip { color: #23324a; background-color: #ffffff; border: 1px solid #c5d1e2; padding: 6px; }
 QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border-radius: 5px; padding: 5px 8px; }
-QLabel#input_path { color: #526179; }</string>
+</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -152,7 +146,7 @@ QLabel#input_path { color: #526179; }</string>
        </widget>
       </item>
       <item>
-       <widget class="QLabel" name="textEdit">
+       <widget class="QLabel" name="subTitleLabel">
         <property name="text">
          <string>В отчёте остаётся только информация об исправлениях системы.</string>
         </property>
@@ -368,6 +362,9 @@ QLabel#input_path { color: #526179; }</string>
          </item>
          <item>
           <widget class="QPushButton" name="pushButtonView">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
              <horstretch>0</horstretch>
@@ -541,7 +538,6 @@ QLabel#input_path { color: #526179; }</string>
     </item>
    </layout>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
  </widget>
  <tabstops>
   <tabstop>pushButtonSelectFolder</tabstop>
