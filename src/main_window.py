@@ -16,13 +16,18 @@ from PyQt6.QtWidgets import (
     QDialog,
     QPlainTextEdit,
     QVBoxLayout,
+    QMessageBox,
 )
 
 from createreport import CreateReport, OutputMode, ReportError
 
 
 def exception_hook(exc_type, exc_value, exc_traceback):
-    traceback.print_exception(exc_type, exc_value, exc_traceback)
+    message = "".join(traceback.format_exception(exc_type, exc_value, exc_traceback))
+    print(message)
+    QMessageBox.critical(
+        None, "Ошибка в программе", message, QMessageBox.StandardButton.Ok
+    )
 
 
 sys.excepthook = exception_hook
@@ -36,6 +41,7 @@ class MainWindow(QMainWindow):
 
     checkBoxFull: QCheckBox
     pushButtonExit: QPushButton
+    pushButtonSelectAndStart: QPushButton
     pushButtonSelectFolder: QPushButton
     pushButtonStart: QPushButton
     pushButtonView: QPushButton
@@ -72,6 +78,7 @@ class MainWindow(QMainWindow):
 
         self.checkBoxFull.toggled.connect(self.on_extended_output_changed)
         self.pushButtonExit.clicked.connect(self.close)
+        self.pushButtonSelectAndStart.clicked.connect(self.on_select_and_start)
         self.pushButtonSelectFolder.clicked.connect(self.on_clicked_select_file)
         self.pushButtonStart.clicked.connect(self.on_clicked_start)
         self.pushButtonView.clicked.connect(self.show_report)
@@ -82,6 +89,12 @@ class MainWindow(QMainWindow):
     def on_extended_output_changed(self, checked: bool) -> None:
 
         self.mode = OutputMode.FULL if checked else OutputMode.EMPLOYEE_ONLY
+        self.pushButtonView.setEnabled(False)
+
+    def on_select_and_start(self) -> None:
+
+        self.on_clicked_select_file()
+        self.on_clicked_start()
 
     def on_clicked_select_file(self) -> None:
 
@@ -148,6 +161,7 @@ class MainWindow(QMainWindow):
         self.pushButtonView.setEnabled(False)
         self.show_error(None)
         self.output_file_name = output_file_name
+        self.view_output_file_name.setText(output_file_name)
 
         if self.output_file_path is not None:
             self.output_file_path = self.output_file_path.parent / self.output_file_name
@@ -163,11 +177,12 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def is_invalid_file_name(name: str) -> bool:
+        invalid_chars = set('\\/:*?"<>|')
         return (
             not name
             or name in (".", "..")
-            or "\\" in name
-            or "/" in name
+            or name.endswith((" ", "."))
+            or any(ch in invalid_chars or ord(ch) < 32 for ch in name)
             or os.path.isreserved(name)
         )
 

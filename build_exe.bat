@@ -1,1 +1,1 @@
-pyinstaller --onefile --windowed --name IncomeExpense --add-data "src/mainwindow.ui:." src/main_windows.py
+pyinstaller --onefile --windowed --name IncomeExpense --add-data "src/mainwindow.ui:." src/main_window.py

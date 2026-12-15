@@ -1,1 +1,1 @@
-python -m pytest --cov=src --cov-branch --cov-report=term-missing
+python -m pytest --cov=src --cov-branch --cov-report=term-missing -p no:cacheprovider --basetemp=.pytest_tmp

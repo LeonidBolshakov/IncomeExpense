@@ -4,6 +4,7 @@ from pathlib import Path
 from collections.abc import Iterator
 
 ENCODING = "cp866"
+END_OF_FILE = "\n***** Конец отчёта *****"
 MAX_SECTION_ROWS = 50
 
 COLUMN_SEPARATOR = "│"
@@ -77,26 +78,30 @@ class CreateReport:
                     "Имена исходного и результирующего файлов должны различаться.",
                 )
 
-            with (
-                open(self.input_file_path, encoding=ENCODING) as input_file,
-                open(self.output_file_path, "wt", encoding=ENCODING) as output_file,
-            ):
-
-                self.input_lines = enumerate(input_file, start=1)
-                self.output_file = output_file
-                if self.mode == OutputMode.EMPLOYEE_ONLY:
-                    self.write_employee_only_head()
-
-                while self.read_report():
-                    if self.has_differences(COLUMN_SEPARATOR):
-                        self.write_employee_section()
-
-                return None
+            self.generate_resulting_file()
         except OSError as e:
             raise ReportError(self, f"Ошибка при работе с файлом:\n{e}")
 
         except UnicodeError as e:
             raise ReportError(self, f"Ошибка кодировки файла:\n{e}")
+
+    def generate_resulting_file(self) -> None:
+
+        with (
+            open(self.input_file_path, encoding=ENCODING) as input_file,
+            open(self.output_file_path, "wt", encoding=ENCODING) as output_file,
+        ):
+
+            self.input_lines = enumerate(input_file, start=1)
+            self.output_file = output_file
+            if self.mode == OutputMode.EMPLOYEE_ONLY:
+                self.write_employee_only_head()
+
+            while self.read_report():
+                if self.has_differences(COLUMN_SEPARATOR):
+                    self.write_employee_section()
+
+            self.output_file.write(END_OF_FILE)
 
     def write_employee_only_head(self) -> None:
 
@@ -122,14 +127,14 @@ class CreateReport:
     def read_header(self) -> list[str]:
 
         self.total_employees += 1
-        header = self.skip_to_separator(HEADER_START_SEPARATOR)
-        header += self.read_until_separator(HEADER_END_SEPARATOR)
+        header = self.read_until_separator(HEADER_START_SEPARATOR, keep_all=False)
+        header += self.read_until_separator(HEADER_END_SEPARATOR, keep_all=True)
 
         return header
 
     def read_body_and_tail(self) -> tuple[list[str], list[str]]:
 
-        body = self.read_until_separator(BODY_END_SEPARATOR)
+        body = self.read_until_separator(BODY_END_SEPARATOR, keep_all=True)
 
         if len(body) == 0:
             return [""], [""]
@@ -137,41 +142,18 @@ class CreateReport:
         tail = [body.pop()]
         return body, tail
 
-    def skip_to_separator(self, end_separator: str) -> list[str]:
-
-        line = ""
-        if self.input_lines is None:
-            raise ReportError(
-                self,
-                "Внутренняя ошибка программы (skip_to_separator): не создан итератор входного файла.",
-            )
-
-        line_count = 0
-        for self.line_number, line in self.input_lines:
-            line_count += 1
-            if line_count > MAX_SECTION_ROWS:
-                raise ReportError(
-                    self,
-                    f"В пределах допустимых {MAX_SECTION_ROWS} строк не найден разделитель:\n"
-                    f"{end_separator}\n",
-                )
-            if end_separator in line:
-                break
-        else:
-            if line_count != 0:
-                raise ReportError(
-                    self, f"Не найден обязательный разделитель:\n" f"{end_separator}"
-                )
-
-        return [line]
-
-    def read_until_separator(self, end_separator: str) -> list[str]:
+    def read_until_separator(self, end_separator: str, keep_all: bool) -> list[str]:
 
         lines: list[str] = []
         if self.input_lines is None:
-            return [""]
+            raise ReportError(
+                self,
+                "Внутренняя ошибка программы (read_until_separator): не создан итератор входного файла.",
+            )
 
         line_count = 0
+        line = ""
+
         for self.line_number, line in self.input_lines:
             line_count += 1
             if line_count > MAX_SECTION_ROWS:
@@ -180,8 +162,9 @@ class CreateReport:
                     f"В пределах допустимых {MAX_SECTION_ROWS} строк не найден разделитель:\n"
                     f"{end_separator}\n",
                 )
+            if keep_all:
+                lines.append(line)
 
-            lines.append(line)
             if end_separator in line:
                 break
         else:
@@ -190,6 +173,9 @@ class CreateReport:
                     self, f"Не найден обязательный разделитель:" f"\n{end_separator}"
                 )
 
+        if not keep_all:
+            lines.append(line)
+
         return lines
 
     def has_differences(self, column_separator: str) -> bool:
@@ -197,15 +183,17 @@ class CreateReport:
         self.correction_rows = []
 
         for line in self.body:
-            cells = [cell.strip() for cell in line.split(column_separator)]
-            if len(cells) < 3:
+            cells = [
+                cell.strip() for cell in line.strip().strip("│").split(column_separator)
+            ]
+            if len(cells) < 2:
                 raise ReportError(
                     self,
-                    "Нарушена структура исходного отчёта.   \n"
+                    "Нарушена структура исходного отчёта.\n"
                     "Некорректная строка данных о доходе за месяц.",
                 )
 
-            last_two_cells = cells[-3:-1]
+            last_two_cells = cells[-2:]
             if last_two_cells[0] != last_two_cells[1]:
                 self.correction_rows.append(line)
 

@@ -21,6 +21,7 @@ PERSON_3 = "│Отдел 3│003│Сидоров С.С.│\n"
 MATCH = "│Январь│100│100│\n"
 ERROR = "│Февраль│200│210│\n"
 ERROR_2 = "│Март│300│310│\n"
+EXPECTED_END_OF_FILE = "\n***** Конец отчёта *****"
 
 
 def header(person):
@@ -114,7 +115,7 @@ def test_run_filters_multiple_employees(paths, mode):
         if mode == OutputMode.FULL
         else employee_header() + PERSON_1 + PERSON_3
     )
-    assert output.read_text(encoding="cp866") == expected
+    assert output.read_text(encoding="cp866") == expected + EXPECTED_END_OF_FILE
     assert source.read_text(encoding=ENCODING) == original
 
 
@@ -127,7 +128,7 @@ def test_run_without_discrepancies(paths, mode):
     assert report.total_employees == 1
     assert report.total_employees_with_changes == 0
     assert output.read_text(encoding=ENCODING) == (
-        "" if mode == OutputMode.FULL else employee_header()
+        ("" if mode == OutputMode.FULL else employee_header()) + EXPECTED_END_OF_FILE
     )
 
 
@@ -140,7 +141,7 @@ def test_empty_input(paths, mode):
     assert report.total_employees == 0
     assert report.total_employees_with_changes == 0
     assert output.read_text(encoding=ENCODING) == (
-        "" if mode == OutputMode.FULL else employee_header()
+        ("" if mode == OutputMode.FULL else employee_header()) + EXPECTED_END_OF_FILE
     )
 
 
@@ -165,16 +166,15 @@ def test_overwrites_existing_output(paths):
     source.write_text(block(PERSON_1, ERROR), encoding=ENCODING)
     output.write_text("старый отчёт", encoding=ENCODING)
     assert CreateReport(OutputMode.FULL, source, output).run() is None
-    assert output.read_text(encoding=ENCODING) == block(PERSON_1, ERROR)
+    assert output.read_text(encoding=ENCODING) == (
+        block(PERSON_1, ERROR) + EXPECTED_END_OF_FILE
+    )
 
 
-def test_read_until_separator_without_open_file(report):
-    assert report.read_until_separator(HEADER_END_SEPARATOR) == [""]
-
-
-def test_skip_to_separator_without_open_file(report):
+@pytest.mark.parametrize("keep_all", [False, True])
+def test_read_until_separator_without_open_file(report, keep_all):
     with pytest.raises(ReportError, match="не создан итератор входного файла"):
-        report.skip_to_separator(HEADER_START_SEPARATOR)
+        report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all)
 
 
 def test_has_differences_malformed_row(report):
@@ -213,34 +213,35 @@ def test_encoding_error(paths, monkeypatch):
     monkeypatch.setattr(report, "write_employee_section", write_invalid_character)
     with pytest.raises(ReportError, match="Ошибка кодировки файла:"):
         report.run()
+    assert EXPECTED_END_OF_FILE not in output.read_text(encoding=ENCODING)
 
 
-@pytest.mark.parametrize("method", ["skip_to_separator", "read_until_separator"])
-def test_missing_separator(report, method):
+@pytest.mark.parametrize("keep_all", [False, True])
+def test_missing_separator(report, keep_all):
     input_file = StringIO("Строка без разделителя\n")
     report.input_lines = enumerate(input_file, start=1)
     with pytest.raises(ReportError, match="Не найден обязательный разделитель") as exc:
-        getattr(report, method)(HEADER_END_SEPARATOR)
+        report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all)
     assert report.line_number == 1
     assert "строку 1." in str(exc.value)
     assert "Обработка отчёта прекращена." in str(exc.value)
 
 
-@pytest.mark.parametrize("method", ["skip_to_separator", "read_until_separator"])
+@pytest.mark.parametrize("keep_all", [False, True])
 @pytest.mark.parametrize("line_number", [MAX_SECTION_ROWS, MAX_SECTION_ROWS + 1])
-def test_separator_line_limit(report, method, line_number):
+def test_separator_line_limit(report, keep_all, line_number):
     input_file = StringIO("Строка\n" * (line_number - 1) + HEADER_END_SEPARATOR + "\n")
     report.input_lines = enumerate(input_file, start=1)
     if line_number == MAX_SECTION_ROWS:
-        assert getattr(report, method)(HEADER_END_SEPARATOR)[-1] == (
-            HEADER_END_SEPARATOR + "\n"
-        )
+        result = report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all)
+        assert result[-1] == HEADER_END_SEPARATOR + "\n"
+        assert len(result) == (MAX_SECTION_ROWS if keep_all else 1)
     else:
         with pytest.raises(
             ReportError,
             match=f"В пределах допустимых {MAX_SECTION_ROWS} строк не найден разделитель",
         ) as exc:
-            getattr(report, method)(HEADER_END_SEPARATOR)
+            report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all)
         assert f"строку {line_number}." in str(exc.value)
     assert report.line_number == line_number
 
@@ -276,12 +277,12 @@ def test_line_number_across_sections(report):
     )
     report.input_lines = enumerate(input_file, start=1)
 
-    assert report.skip_to_separator(HEADER_START_SEPARATOR) == [
+    assert report.read_until_separator(HEADER_START_SEPARATOR, keep_all=False) == [
         HEADER_START_SEPARATOR + "\n"
     ]
     assert report.line_number == 2
     assert (
-        report.read_until_separator(HEADER_END_SEPARATOR)[-1]
+        report.read_until_separator(HEADER_END_SEPARATOR, keep_all=True)[-1]
         == HEADER_END_SEPARATOR + "\n"
     )
     assert report.line_number == 5
