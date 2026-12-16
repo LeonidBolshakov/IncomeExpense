@@ -86,9 +86,12 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
 </string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QVBoxLayout" name="verticalLayout_2">
+   <layout class="QVBoxLayout" name="verticalLayout_2" stretch="0,0,0,0,0,0">
     <property name="spacing">
      <number>16</number>
+    </property>
+    <property name="sizeConstraint">
+     <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
     </property>
     <property name="leftMargin">
      <number>24</number>
@@ -254,10 +257,22 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
             <bool>false</bool>
            </property>
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Minimum">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>30</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>30</height>
+            </size>
            </property>
            <property name="readOnly">
             <bool>true</bool>
@@ -274,10 +289,22 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          <item row="1" column="1">
           <widget class="QLineEdit" name="view_output_file_name">
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Fixed" vsizetype="Minimum">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>30</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>30</height>
+            </size>
            </property>
            <property name="readOnly">
             <bool>false</bool>
@@ -316,7 +343,7 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          <item>
           <widget class="QPushButton" name="pushButtonSelectAndStart">
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+            <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
@@ -324,7 +351,13 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>0</height>
+             <height>54</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>54</height>
             </size>
            </property>
            <property name="text">
@@ -339,7 +372,7 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          <item>
           <widget class="QPushButton" name="pushButtonSelectFolder">
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+            <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
@@ -347,7 +380,13 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>44</height>
+             <height>54</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>54</height>
             </size>
            </property>
            <property name="toolTip">
@@ -365,7 +404,7 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          <item>
           <widget class="QPushButton" name="pushButtonStart">
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+            <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
@@ -373,7 +412,13 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>44</height>
+             <height>54</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>54</height>
             </size>
            </property>
            <property name="toolTip">
@@ -391,7 +436,7 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
             <bool>false</bool>
            </property>
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+            <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
@@ -399,7 +444,13 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>44</height>
+             <height>54</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>54</height>
             </size>
            </property>
            <property name="text">
@@ -410,7 +461,7 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          <item>
           <widget class="QPushButton" name="pushButtonExit">
            <property name="sizePolicy">
-            <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+            <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
              <verstretch>0</verstretch>
             </sizepolicy>
@@ -418,7 +469,13 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
            <property name="minimumSize">
             <size>
              <width>0</width>
-             <height>44</height>
+             <height>54</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>54</height>
             </size>
            </property>
            <property name="text">

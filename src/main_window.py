@@ -24,10 +24,10 @@ from createreport import CreateReport, OutputMode, ReportError
 
 def exception_hook(exc_type, exc_value, exc_traceback):
     message = "".join(traceback.format_exception(exc_type, exc_value, exc_traceback))
-    print(message)
-    QMessageBox.critical(
-        None, "Ошибка в программе", message, QMessageBox.StandardButton.Ok
-    )
+    if QApplication.instance() is not None:
+        QMessageBox.critical(
+            None, "Ошибка в программе", message, QMessageBox.StandardButton.Ok
+        )
 
 
 sys.excepthook = exception_hook
@@ -93,10 +93,10 @@ class MainWindow(QMainWindow):
 
     def on_select_and_start(self) -> None:
 
-        self.on_clicked_select_file()
-        self.on_clicked_start()
+        if self.on_clicked_select_file():
+            self.on_clicked_start()
 
-    def on_clicked_select_file(self) -> None:
+    def on_clicked_select_file(self) -> bool:
 
         file_path, _ = QFileDialog.getOpenFileName(
             self,
@@ -112,6 +112,9 @@ class MainWindow(QMainWindow):
 
             self.view_input_path.setText(str(self.input_file_path))
             self.show_error(None)
+            return True
+
+        return False
 
     def on_clicked_start(self) -> None:
 

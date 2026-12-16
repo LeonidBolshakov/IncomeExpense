@@ -184,7 +184,11 @@ class CreateReport:
 
         for line in self.body:
             cells = [
-                cell.strip() for cell in line.strip().strip("│").split(column_separator)
+                cell.strip()
+                for cell in line.strip()
+                .removeprefix(column_separator)
+                .removesuffix(column_separator)
+                .split(column_separator)
             ]
             if len(cells) < 2:
                 raise ReportError(

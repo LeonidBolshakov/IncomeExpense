@@ -63,6 +63,11 @@ def employee_header():
         ([MATCH, ERROR, ERROR_2], True, [ERROR, ERROR_2]),
         ([], False, []),
         (["│Январь│ 100 │100│\n"], False, []),
+        (["  │Январь│100│100│  \n"], False, []),
+        (["│100│100│\n"], False, []),
+        (["│100│200│\n"], True, ["│100│200│\n"]),
+        (["│Январь││100│\n"], True, ["│Январь││100│\n"]),
+        (["│Январь│││\n"], False, []),
     ],
 )
 def test_has_differences(report, rows, expected_differences, errors):
@@ -177,8 +182,9 @@ def test_read_until_separator_without_open_file(report, keep_all):
         report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all)
 
 
-def test_has_differences_malformed_row(report):
-    report.body = ["Некорректная строка\n"]
+@pytest.mark.parametrize("row", ["Некорректная строка\n", "│100│\n", "││\n", "\n"])
+def test_has_differences_malformed_row(report, row):
+    report.body = [row]
     with pytest.raises(ReportError, match="Нарушена структура исходного отчёта"):
         report.has_differences(COLUMN_SEPARATOR)
     assert report.correction_rows == []
@@ -319,3 +325,54 @@ def test_run_resets_line_number(paths):
     assert report.line_number == 0
     assert report.total_employees == 0
     assert report.total_employees_with_changes == 0
+
+
+@pytest.mark.parametrize("keep_all", [False, True])
+def test_read_until_separator_keeps_requested_lines(report, keep_all):
+    before = ["Служебная строка\n", "Следующая строка\n"]
+    separator = HEADER_END_SEPARATOR + "\n"
+    after = "Строка после разделителя\n"
+    report.input_lines = enumerate(
+        StringIO("".join(before) + separator + after), start=1
+    )
+
+    expected = before + [separator] if keep_all else [separator]
+    assert (
+        report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all) == expected
+    )
+    assert report.line_number == 3
+    assert next(report.input_lines) == (4, after)
+
+
+@pytest.mark.parametrize("keep_all, expected", [(False, [""]), (True, [])])
+def test_read_until_separator_exhausted_iterator(report, keep_all, expected):
+    report.input_lines = enumerate(StringIO(), start=1)
+    report.line_number = 12
+    assert (
+        report.read_until_separator(HEADER_END_SEPARATOR, keep_all=keep_all) == expected
+    )
+    assert report.line_number == 12
+
+
+def test_has_differences_empty_last_cell(report):
+    # The actual last two cells are '100' and '', not '100' and '100'.
+    row = "│Январь│100│100││\n"
+    report.body = [row]
+    assert report.has_differences(COLUMN_SEPARATOR) is True
+    assert report.correction_rows == [row]
+
+
+@pytest.mark.parametrize("mode", list(OutputMode))
+def test_incomplete_report_has_no_end_marker(paths, mode):
+    source, output = paths
+    # A complete first section is followed by a second section without its closing separator.
+    source.write_text(
+        block(PERSON_1, ERROR) + header(PERSON_2) + MATCH, encoding=ENCODING
+    )
+    report = CreateReport(mode, source, output)
+    with pytest.raises(ReportError, match="Не найден обязательный разделитель"):
+        report.run()
+    partial = output.read_text(encoding=ENCODING)
+    assert PERSON_1 in partial
+    assert PERSON_2 not in partial
+    assert EXPECTED_END_OF_FILE not in partial
