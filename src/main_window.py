@@ -4,7 +4,9 @@ from pathlib import Path
 import traceback
 
 from PyQt6 import QtCore, uic
-from PyQt6.QtGui import QFont
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt6.QtGui import QFont, QPageLayout, QTextDocument
+from PyQt6.QtCore import QMarginsF, QSizeF
 from PyQt6.QtWidgets import (
     QPushButton,
     QLabel,
@@ -17,6 +19,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QVBoxLayout,
     QMessageBox,
+    QComboBox,
 )
 
 from createreport import CreateReport, OutputMode, ReportError
@@ -33,6 +36,11 @@ def exception_hook(exc_type, exc_value, exc_traceback):
 sys.excepthook = exception_hook
 
 BASE_DIR = Path(__file__).resolve().parent
+CHARACTER_ENCODINGS = (
+    ("Галактика", "cp866"),
+    ("Windows", "cp1251"),
+    ("UTF-8", "utf-8"),
+)
 INPUT_FILE_NAME = "conudn.out"
 OUTPUT_FILE_NAME = "conudn.txt"
 
@@ -40,6 +48,7 @@ OUTPUT_FILE_NAME = "conudn.txt"
 class MainWindow(QMainWindow):
 
     checkBoxFull: QCheckBox
+    comboBoxEncoding: QComboBox
     pushButtonExit: QPushButton
     pushButtonSelectAndStart: QPushButton
     pushButtonSelectFolder: QPushButton
@@ -63,20 +72,25 @@ class MainWindow(QMainWindow):
         )
         self.input_file_path: Path | None = None
         self.output_file_path: Path | None = None
-
         self.output_file_name: str = OUTPUT_FILE_NAME
+        self.viewer = QPlainTextEdit()
+        self.dialog = QDialog(self)
 
         self.init_fields()
         self.connect_signals()
+        self.output_file_encoding = self.comboBoxEncoding.currentData()
 
     def init_fields(self) -> None:
 
         self.view_input_file_name.setText(INPUT_FILE_NAME)
         self.view_output_file_name.setText(self.output_file_name)
+        for encoding in CHARACTER_ENCODINGS:
+            self.comboBoxEncoding.addItem(*encoding)
 
     def connect_signals(self) -> None:
 
         self.checkBoxFull.toggled.connect(self.on_extended_output_changed)
+        self.comboBoxEncoding.currentIndexChanged.connect(self.on_encodind_changed)
         self.pushButtonExit.clicked.connect(self.close)
         self.pushButtonSelectAndStart.clicked.connect(self.on_select_and_start)
         self.pushButtonSelectFolder.clicked.connect(self.on_clicked_select_file)
@@ -89,6 +103,11 @@ class MainWindow(QMainWindow):
     def on_extended_output_changed(self, checked: bool) -> None:
 
         self.mode = OutputMode.FULL if checked else OutputMode.EMPLOYEE_ONLY
+        self.pushButtonView.setEnabled(False)
+
+    def on_encodind_changed(self, checked: int) -> None:
+
+        self.output_file_encoding = self.comboBoxEncoding.currentData()
         self.pushButtonView.setEnabled(False)
 
     def on_select_and_start(self) -> None:
@@ -112,6 +131,8 @@ class MainWindow(QMainWindow):
 
             self.view_input_path.setText(str(self.input_file_path))
             self.show_error(None)
+
+            self.pushButtonStart.setEnabled(True)
             return True
 
         return False
@@ -119,6 +140,7 @@ class MainWindow(QMainWindow):
     def on_clicked_start(self) -> None:
 
         self.pushButtonView.setEnabled(False)
+        self.pushButtonStart.setEnabled(False)
         self.view_output_path.setText("")
 
         if self.input_file_path is None or self.output_file_path is None:
@@ -126,7 +148,10 @@ class MainWindow(QMainWindow):
             return
 
         report_creator = CreateReport(
-            self.mode, self.input_file_path, self.output_file_path
+            self.mode,
+            self.input_file_path,
+            self.output_file_path,
+            self.output_file_encoding,
         )
         try:
             report_creator.run()
@@ -142,6 +167,7 @@ class MainWindow(QMainWindow):
                 f"Сотрудников с изменениями: {report_creator.total_employees_with_changes}"
             )
             self.pushButtonView.setEnabled(True)
+            self.pushButtonStart.setEnabled(True)
             QApplication.beep()
 
     def on_edited_output_file_name(self) -> None:
@@ -193,28 +219,62 @@ class MainWindow(QMainWindow):
         output_file = self.output_file_path
         try:
             text = (
-                output_file.read_text(encoding="cp866")
+                output_file.read_text(encoding=self.output_file_encoding)
                 if output_file is not None
                 else ""
             )
-        except OSError:
-            text = "***** Ошибка чтения сформированного файла *****"
+        except (OSError, UnicodeError):
+            text = "***** Ошибка чтения или перекодировки сформированного файла *****"
 
-        dialog = QDialog(self)
         if output_file is not None:
-            dialog.setWindowTitle(output_file.name)
-        dialog.resize(1200, 800)
+            self.dialog.setWindowTitle(output_file.name)
+        self.dialog.resize(1200, 800)
 
-        viewer = QPlainTextEdit()
-        viewer.setPlainText(text)
-        viewer.setReadOnly(True)
-        viewer.setFont(QFont("Consolas", 11))
-        viewer.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.viewer.setPlainText(text)
+        self.viewer.setReadOnly(True)
+        self.viewer.setFont(QFont("Consolas", 10))
+        self.viewer.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
 
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(viewer)
+        if self.dialog.layout() is None:
+            layout = QVBoxLayout(self.dialog)
+            layout.addWidget(self.viewer)
 
-        dialog.exec()
+            print_button = QPushButton("Печать")
+            print_button.clicked.connect(self.print_report)
+            layout.addWidget(print_button)
+
+        self.dialog.exec()
+
+    def print_report(self) -> None:
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+
+        print_dialog = QPrintDialog(printer, self.dialog)
+        if print_dialog.exec() == QDialog.DialogCode.Accepted:
+            printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+
+            printer.setPageMargins(
+                QMarginsF(15, 15, 10, 10),
+                QPageLayout.Unit.Millimeter,
+            )
+
+            self.set_document_and_print(printer)
+
+    def set_document_and_print(self, printer: QPrinter) -> None:
+        document = QTextDocument()
+        document.setDefaultFont(self.viewer.font())
+        document.setPlainText(self.viewer.toPlainText())
+        document.setDocumentMargin(0)
+
+        document_layout = document.documentLayout()
+        if document_layout is not None:
+            document_layout.setPaintDevice(printer)
+
+        document.setPageSize(
+            QSizeF(printer.pageLayout().paintRectPixels(printer.resolution()).size())
+        )
+
+        document.print(printer)
 
 
 if __name__ == "__main__":

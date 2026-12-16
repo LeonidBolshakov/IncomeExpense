@@ -1,4 +1,5 @@
 from io import StringIO
+import os
 
 import pytest
 
@@ -47,7 +48,7 @@ def paths(tmp_path):
 
 @pytest.fixture
 def report(paths):
-    return CreateReport(OutputMode.FULL, *paths)
+    return CreateReport(OutputMode.FULL, *paths, ENCODING)
 
 
 def employee_header():
@@ -101,8 +102,9 @@ def test_get_employee_info(report):
     assert report.get_employee_info(EMPLOYEE_INFO_HEADER) == [PERSON_1]
 
 
+@pytest.mark.parametrize("output_encoding", ["cp866", "cp1251", "utf-8"])
 @pytest.mark.parametrize("mode", list(OutputMode))
-def test_run_filters_multiple_employees(paths, mode):
+def test_run_filters_multiple_employees(paths, mode, output_encoding):
     source, output = paths
     original = (
         "Вступление\n"
@@ -111,7 +113,7 @@ def test_run_filters_multiple_employees(paths, mode):
         + block(PERSON_3, ERROR)
     )
     source.write_text(original, encoding=ENCODING)
-    report = CreateReport(mode, source, output)
+    report = CreateReport(mode, source, output, output_encoding)
     assert report.run() is None
     assert report.total_employees == 3
     assert report.total_employees_with_changes == 2
@@ -120,7 +122,14 @@ def test_run_filters_multiple_employees(paths, mode):
         if mode == OutputMode.FULL
         else employee_header() + PERSON_1 + PERSON_3
     )
-    assert output.read_text(encoding="cp866") == expected + EXPECTED_END_OF_FILE
+    expected += EXPECTED_END_OF_FILE
+    if output_encoding == "cp1251":
+        expected = expected.translate(str.maketrans("─│┌┐└┘├┤┬┴┼", "-|+++++++++"))
+    assert output.read_text(encoding=output_encoding) == expected
+    # Compare bytes after platform newline normalization, not merely decoded text.
+    assert output.read_bytes() == expected.replace("\n", os.linesep).encode(
+        output_encoding
+    )
     assert source.read_text(encoding=ENCODING) == original
 
 
@@ -128,7 +137,7 @@ def test_run_filters_multiple_employees(paths, mode):
 def test_run_without_discrepancies(paths, mode):
     source, output = paths
     source.write_text(block(PERSON_1, MATCH), encoding=ENCODING)
-    report = CreateReport(mode, source, output)
+    report = CreateReport(mode, source, output, ENCODING)
     assert report.run() is None
     assert report.total_employees == 1
     assert report.total_employees_with_changes == 0
@@ -141,7 +150,7 @@ def test_run_without_discrepancies(paths, mode):
 def test_empty_input(paths, mode):
     source, output = paths
     source.touch()
-    report = CreateReport(mode, source, output)
+    report = CreateReport(mode, source, output, ENCODING)
     assert report.run() is None
     assert report.total_employees == 0
     assert report.total_employees_with_changes == 0
@@ -153,7 +162,7 @@ def test_empty_input(paths, mode):
 def test_missing_input(paths):
     source, output = paths
     with pytest.raises(ReportError, match="Ошибка при работе с файлом:"):
-        CreateReport(OutputMode.FULL, source, output).run()
+        CreateReport(OutputMode.FULL, source, output, ENCODING).run()
     assert not output.exists()
 
 
@@ -162,7 +171,7 @@ def test_missing_output_directory(paths):
     source.touch()
     with pytest.raises(ReportError, match="Ошибка при работе с файлом:"):
         CreateReport(
-            OutputMode.FULL, source, output.parent / "missing" / output.name
+            OutputMode.FULL, source, output.parent / "missing" / output.name, ENCODING
         ).run()
 
 
@@ -170,7 +179,7 @@ def test_overwrites_existing_output(paths):
     source, output = paths
     source.write_text(block(PERSON_1, ERROR), encoding=ENCODING)
     output.write_text("старый отчёт", encoding=ENCODING)
-    assert CreateReport(OutputMode.FULL, source, output).run() is None
+    assert CreateReport(OutputMode.FULL, source, output, ENCODING).run() is None
     assert output.read_text(encoding=ENCODING) == (
         block(PERSON_1, ERROR) + EXPECTED_END_OF_FILE
     )
@@ -209,7 +218,7 @@ def test_encoding_error(paths, monkeypatch):
     # CP866 decodes all byte values; force an incompatible output character.
     source, output = paths
     source.write_text(block(PERSON_1, ERROR), encoding=ENCODING)
-    report = CreateReport(OutputMode.FULL, source, output)
+    report = CreateReport(OutputMode.FULL, source, output, ENCODING)
     original_write = report.write_employee_section
 
     def write_invalid_character():
@@ -272,7 +281,7 @@ def test_same_input_and_output(paths, mode):
     with pytest.raises(
         ReportError, match="Имена исходного и результирующего файлов должны различаться"
     ):
-        CreateReport(mode, source, source).run()
+        CreateReport(mode, source, source, ENCODING).run()
 
     assert source.read_text(encoding=ENCODING) == original
 
@@ -304,7 +313,7 @@ def test_line_number_across_sections(report):
 
 def test_run_resets_line_number(paths):
     source, output = paths
-    report = CreateReport(OutputMode.FULL, source, output)
+    report = CreateReport(OutputMode.FULL, source, output, ENCODING)
 
     source.write_text(
         block(PERSON_1, MATCH) + block(PERSON_2, ERROR), encoding=ENCODING
@@ -369,10 +378,47 @@ def test_incomplete_report_has_no_end_marker(paths, mode):
     source.write_text(
         block(PERSON_1, ERROR) + header(PERSON_2) + MATCH, encoding=ENCODING
     )
-    report = CreateReport(mode, source, output)
+    report = CreateReport(mode, source, output, ENCODING)
     with pytest.raises(ReportError, match="Не найден обязательный разделитель"):
         report.run()
     partial = output.read_text(encoding=ENCODING)
     assert PERSON_1 in partial
     assert PERSON_2 not in partial
     assert EXPECTED_END_OF_FILE not in partial
+
+
+@pytest.mark.parametrize(
+    "encoding, expected",
+    [
+        ("cp866", "─│┌┐└┘├┤┬┴┼ Иванов"),
+        ("cp1251", "-|+++++++++ Иванов"),
+        ("utf-8", "─│┌┐└┘├┤┬┴┼ Иванов"),
+    ],
+)
+def test_write_line_pseudographics(paths, encoding, expected):
+    report = CreateReport(OutputMode.FULL, *paths, encoding)
+    output = StringIO()
+    report.output_file = output
+    report.write_line("─│┌┐└┘├┤┬┴┼ Иванов")
+    assert output.getvalue() == expected
+
+
+def test_cp1251_unrepresentable_character(paths):
+    # CP866 contains this double-line character, but the CP1251 translation
+    # table only handles single-line borders. The error must be reported.
+    source, output = paths
+    source.write_text(block(PERSON_1, "│Февраль│200│210╔│\n"), encoding=ENCODING)
+    report = CreateReport(OutputMode.FULL, source, output, "cp1251")
+    with pytest.raises(ReportError, match="Ошибка кодировки файла:"):
+        report.run()
+    assert EXPECTED_END_OF_FILE not in output.read_text(encoding="cp1251")
+
+
+
+def test_write_line_without_open_output(report, paths):
+    """Без открытого потока write_line пропускает запись."""
+    _, output = paths
+    assert report.output_file is None
+    assert report.write_line("Строка отчёта\n") is None
+    assert report.output_file is None
+    assert not output.exists()

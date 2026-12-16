@@ -25,6 +25,22 @@ EMPLOYEE_INFO_HEADER = (
     "                                                  │"
 )
 
+PSEUDOGRAPHICS = str.maketrans(
+    {
+        "─": "-",
+        "│": "|",
+        "┌": "+",
+        "┐": "+",
+        "└": "+",
+        "┘": "+",
+        "├": "+",
+        "┤": "+",
+        "┬": "+",
+        "┴": "+",
+        "┼": "+",
+    }
+)
+
 
 class ReportError(Exception):
     def __init__(self, report_creator: CreateReport, message: str) -> None:
@@ -46,12 +62,17 @@ class OutputMode(Enum):
 class CreateReport:
 
     def __init__(
-        self, mode: OutputMode, input_file_path: Path, output_file_path: Path
+        self,
+        mode: OutputMode,
+        input_file_path: Path,
+        output_file_path: Path,
+        output_file_encoding: str,
     ) -> None:
 
         self.mode: OutputMode = mode
         self.input_file_path: Path = input_file_path
         self.output_file_path: Path = output_file_path
+        self.output_file_encoding = output_file_encoding
 
         self.output_file: TextIO | None = None
         self.input_lines: Iterator[tuple[int, str]] | None = None
@@ -89,7 +110,9 @@ class CreateReport:
 
         with (
             open(self.input_file_path, encoding=ENCODING) as input_file,
-            open(self.output_file_path, "wt", encoding=ENCODING) as output_file,
+            open(
+                self.output_file_path, "wt", encoding=self.output_file_encoding
+            ) as output_file,
         ):
 
             self.input_lines = enumerate(input_file, start=1)
@@ -101,7 +124,7 @@ class CreateReport:
                 if self.has_differences(COLUMN_SEPARATOR):
                     self.write_employee_section()
 
-            self.output_file.write(END_OF_FILE)
+            self.write_line(END_OF_FILE)
 
     def write_employee_only_head(self) -> None:
 
@@ -111,12 +134,12 @@ class CreateReport:
                 "Внутренняя ошибка программы (write_employee_only_head): результирующий файл не открыт.",
             )
 
-        self.output_file.write(HEADER_START_SEPARATOR + "\n")
-        self.output_file.write(EMPLOYEE_INFO_HEADER + "\n")
+        self.write_line(HEADER_START_SEPARATOR + "\n")
+        self.write_line(EMPLOYEE_INFO_HEADER + "\n")
         separator = (
             HEADER_START_SEPARATOR.replace("┌", "├").replace("┐", "┤").replace("┬", "┼")
         )
-        self.output_file.write(separator + "\n")
+        self.write_line(separator + "\n")
 
     def read_report(self) -> bool:
         self.header = self.read_header()
@@ -222,7 +245,7 @@ class CreateReport:
 
         self.total_employees_with_changes += 1
         for line in output_lines:
-            self.output_file.write(line)
+            self.write_line(line)
 
     def get_employee_info(self, head_separator: str) -> list[str]:
 
@@ -248,3 +271,13 @@ class CreateReport:
             )
 
         return [line]
+
+    def write_line(self, line: str) -> None:
+
+        line_output = (
+            line.translate(PSEUDOGRAPHICS)
+            if self.output_file_encoding == "cp1251"
+            else line
+        )
+        if self.output_file is not None:
+            self.output_file.write(line_output)

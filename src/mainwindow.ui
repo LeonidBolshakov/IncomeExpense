@@ -61,18 +61,38 @@ QLabel#reportPath, QLabel#label {
     color: #526179;
 }
 QPushButton {
-    color: #253b5c;
-    background-color: #ffffff;
-    border: 1px solid #c5d1e2;
+    color: #214b87;
+    background-color: #e7effc;
+    border: 1px solid #b5c8e8;
     border-radius: 8px;
     padding: 8px 18px;
     font-size: 10pt;
     font-weight: 600;
 }
-QPushButton:hover { background-color: #eff5ff; border-color: #92ace0; }
-QPushButton:pressed { background-color: #e2ecfc; }
+QPushButton:hover { background-color: #d7e5fc; border-color: #83a3dc; }
+QPushButton:pressed { background-color: #c4d7f6; }
 QPushButton:focus { border: 2px solid #245bd6; }
-QPushButton:disabled { color: #8591a5; background-color: #edf1f7; border-color: #dce3ee; }
+QPushButton#pushButtonSelectAndStart:enabled {
+    color: #ffffff;
+    background-color: #245bd6;
+    border-color: #245bd6;
+}
+QPushButton#pushButtonSelectAndStart:enabled:hover {
+    background-color: #1d4ebd;
+    border-color: #1d4ebd;
+}
+QPushButton#pushButtonSelectAndStart:enabled:pressed {
+    background-color: #183e95;
+    border-color: #183e95;
+}
+QPushButton#pushButtonSelectAndStart:enabled:focus {
+    border: 2px solid #153773;
+}
+QPushButton:disabled {
+    color: #8390a3;
+    background-color: #edf1f7;
+    border-color: #dce3ee;
+}
 QCheckBox { color: #33445d; spacing: 9px; padding: 5px 0; }
 QCheckBox:hover { color: #245bd6; }
 QCheckBox:disabled { color: #8591a5; }
@@ -82,7 +102,32 @@ QLabel#copyrightLabel { color: #6b7890; font-size: 9pt; }
 QStatusBar { background-color: #f3f6fb; color: #526179; }
 QStatusBar::item { border: none; }
 QToolTip { color: #23324a; background-color: #ffffff; border: 1px solid #c5d1e2; padding: 6px; }
-QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border-radius: 5px; padding: 5px 8px; }
+QLineEdit, QComboBox {
+    background-color: #eaf6f3;
+    color: #14574e;
+    border: 1px solid #a7c7c0;
+    border-radius: 5px;
+    selection-background-color: #317e71;
+    selection-color: #ffffff;
+}
+QLineEdit { padding: 5px 8px; }
+QComboBox { padding: 4px 8px; }
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #317e71;
+    background-color: #f3fbf9;
+}
+QLineEdit:disabled, QComboBox:disabled {
+    color: #42645f;
+    background-color: #ecf1f1;
+    border-color: #c0d0ce;
+}
+QComboBox QAbstractItemView {
+    color: #14574e;
+    background-color: #ffffff;
+    border: 1px solid #a7c7c0;
+    selection-background-color: #317e71;
+    selection-color: #ffffff;
+}
 </string>
   </property>
   <widget class="QWidget" name="centralwidget">
@@ -214,21 +259,6 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
     <item>
      <widget class="QFrame" name="sourceCard">
       <layout class="QVBoxLayout" name="verticalLayout">
-       <property name="spacing">
-        <number>10</number>
-       </property>
-       <property name="leftMargin">
-        <number>18</number>
-       </property>
-       <property name="topMargin">
-        <number>18</number>
-       </property>
-       <property name="rightMargin">
-        <number>18</number>
-       </property>
-       <property name="bottomMargin">
-        <number>18</number>
-       </property>
        <item>
         <widget class="QLabel" name="inputTitle">
          <property name="text">
@@ -243,11 +273,23 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
         </widget>
        </item>
        <item>
-        <layout class="QFormLayout" name="fileNamesLayout">
-         <item row="0" column="0">
-          <widget class="QLabel" name="view_input_file_name_label">
-           <property name="text">
-            <string>Имя файла отчёта</string>
+        <layout class="QGridLayout" name="fileNamesLayuot" columnstretch="0,0,0,0,1">
+         <property name="sizeConstraint">
+          <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
+         </property>
+         <item row="1" column="3">
+          <widget class="QComboBox" name="comboBoxEncoding">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>140</width>
+             <height>0</height>
+            </size>
            </property>
           </widget>
          </item>
@@ -310,6 +352,33 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
             <bool>false</bool>
            </property>
           </widget>
+         </item>
+         <item row="0" column="0">
+          <widget class="QLabel" name="view_input_file_name_label">
+           <property name="text">
+            <string>Имя файла отчёта</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QLabel" name="labelEncoding">
+           <property name="text">
+            <string>Кодировка</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="4">
+          <spacer name="horizontalSpacer">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
          </item>
         </layout>
        </item>
@@ -403,6 +472,9 @@ QLineEdit { background: white; color: #23324a; border: 1px solid #c5d1e2; border
          </item>
          <item>
           <widget class="QPushButton" name="pushButtonStart">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
            <property name="sizePolicy">
             <sizepolicy hsizetype="Ignored" vsizetype="Minimum">
              <horstretch>0</horstretch>
